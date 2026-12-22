@@ -25,6 +25,12 @@ The same two files have been dropped on three separate visits. Every visit came 
 
 The address changes but the files don't, so rule 100222 matches their hashes.
 
+### The restart that doubled every alert
+
+After a computer restart, every alert in the dashboard appeared twice. Filebeat recognizes a log file partly by its disk's device number, and Docker had given the disk a new one. It took the alert file for a new file and sent it all again.
+
+`config/3-stable-alert-ids` now stores each alert under its own Wazuh id, so a second read replaces the same alerts instead of adding copies. `config/remove_duplicates.py` cleaned up the ones already doubled.
+
 ## How it works
 
 ```

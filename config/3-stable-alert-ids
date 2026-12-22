@@ -1,0 +1,7 @@
+#!/usr/bin/with-contenv bash
+# Stores each alert under its own Wazuh id. After the computer restarts, Filebeat reads the
+# alert file again from the top. With this, that rewrites the same alerts instead of doubling them.
+P=/usr/share/filebeat/module/wazuh/alerts/ingest/pipeline.json
+Y=/etc/filebeat/filebeat.yml
+grep -q '"_id"' $P || sed -i '0,/"add_to_root": true } },/s//&\n    { "set": { "field": "_id", "value": "{{id}}", "ignore_empty_value": true } },/' $P
+grep -q overwrite_pipelines $Y || sed -i '1i filebeat.overwrite_pipelines: true' $Y
