@@ -1,0 +1,26 @@
+#!/usr/bin/with-contenv bash
+# Changes how alerts are stored, in two ways:
+# 1. Each alert is stored under its own Wazuh id. After the computer restarts, Filebeat reads the
+#    alert file again from the top, and this makes it rewrite the same alerts instead of doubling them.
+# 2. Honeypot alerts are placed at the time of the attack, not the time Wazuh read it. That keeps the
+#    charts right when the computer was off. The time Wazuh read it is kept in data.read_at.
+P=/usr/share/filebeat/module/wazuh/alerts/ingest/pipeline.json
+Y=/etc/filebeat/filebeat.yml
+/var/ossec/framework/python/bin/python3 - "$P" <<'PY'
+import json, sys
+path = sys.argv[1]
+pipe = json.load(open(path))
+steps = pipe["processors"]
+if not any(s.get("set", {}).get("field") == "_id" for s in steps):
+    steps.insert(1, {"set": {"field": "_id", "value": "{{id}}", "ignore_empty_value": True}})
+    # After the index is chosen, so a second read still lands on the same stored alert.
+    after = next(i for i, s in enumerate(steps) if "date_index_name" in s) + 1
+    cowrie = "ctx.data?.integration == 'cowrie' && ctx.data?.timestamp != null"
+    steps[after:after] = [
+        {"set": {"if": cowrie, "field": "data.read_at", "value": "{{timestamp}}"}},
+        {"set": {"if": cowrie, "field": "timestamp", "value": "{{data.timestamp}}"}},
+        {"set": {"if": cowrie, "field": "@timestamp", "value": "{{data.timestamp}}"}},
+    ]
+    json.dump(pipe, open(path, "w"), indent=2)
+PY
+grep -q overwrite_pipelines "$Y" || sed -i '1i filebeat.overwrite_pipelines: true' "$Y"

@@ -29,7 +29,11 @@ The address changes but the files don't, so rule 100222 matches their hashes.
 
 After a computer restart, every alert in the dashboard appeared twice. Filebeat recognizes a log file partly by its disk's device number, and Docker had given the disk a new one. It took the alert file for a new file and sent it all again.
 
-`config/3-stable-alert-ids` now stores each alert under its own Wazuh id, so a second read replaces the same alerts instead of adding copies. `config/remove_duplicates.py` cleaned up the ones already doubled.
+`config/3-alert-storage` now stores each alert under its own Wazuh id, so a second read replaces the same alerts instead of adding copies. `config/repair_alerts.py` cleaned up the ones already doubled.
+
+### Attacks while the SIEM was off
+
+The honeypot keeps recording when the SIEM is off, and the missed events are read in one go later. The dashboard then showed a whole night of attacks as one spike. Honeypot alerts are now placed at the time of the attack. The time Wazuh read them is kept in `data.read_at`.
 
 ## How it works
 

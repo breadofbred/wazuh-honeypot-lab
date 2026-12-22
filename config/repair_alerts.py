@@ -1,6 +1,7 @@
-"""Removes extra copies of alerts that were stored twice. Every alert keeps one copy.
+"""Repairs alerts stored before config/3-alert-storage was added: removes extra copies, so
+every alert is stored once, and places honeypot alerts at the time of the attack.
 
-    docker compose exec -T wazuh.manager /var/ossec/framework/python/bin/python3 /remove_duplicates.py
+    docker compose exec -T wazuh.manager /var/ossec/framework/python/bin/python3 /repair_alerts.py
 """
 import base64, json, os, ssl, urllib.request
 
@@ -43,5 +44,11 @@ for (index, alert), copies in alerts.items():
 bulk(save)   # every alert is stored under its own id before any copy goes
 bulk(drop)
 call("wazuh-alerts-*/_refresh", b"")
+moved = call("wazuh-alerts-*/_update_by_query?refresh=true&conflicts=proceed", {
+    "query": {"bool": {"filter": [{"term": {"data.integration": "cowrie"}}, {"exists": {"field": "data.timestamp"}}],
+                       "must_not": [{"exists": {"field": "data.read_at"}}]}},
+    "script": {"source": "ctx._source.data.read_at = ctx._source.timestamp; "
+                         "ctx._source.timestamp = ctx._source.data.timestamp; "
+                         "ctx._source['@timestamp'] = ctx._source.data.timestamp"}})["updated"]
 left = call("wazuh-alerts-*/_count", {"query": {"match_all": {}}})["count"]
-print(f"{total} stored before, {left} now, {len(alerts)} different alerts")
+print(f"{total} stored before, {left} now, {len(alerts)} different alerts, {moved} moved to their attack time")
