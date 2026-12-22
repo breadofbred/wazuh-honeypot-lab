@@ -99,4 +99,4 @@ After changing a rule, run `docker compose restart wazuh.manager`. To check the 
 
 The Compose file and Wazuh configuration are adapted from [wazuh-docker](https://github.com/wazuh/wazuh-docker), so this repository uses the same license, GPLv2. The honeypot is [Cowrie](https://github.com/cowrie/cowrie).
 
-By [Oakly Herrington](https://oaklyherrington.wahoo-bonytongue.ts.net)
+By [Oakly Herrington](https://oaklyherrington.com)
