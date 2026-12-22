@@ -11,7 +11,7 @@ BACKFILL = os.environ.get("BACKFILL", "no") == "yes"
 KEY, HOSTS, STATE = "/state/id_ed25519", "/state/known_hosts", pathlib.Path("/state/state.json")
 FEED = pathlib.Path("/feed/cowrie.json")
 FIELDS = ("eventid", "timestamp", "session", "username", "password", "input", "url", "shasum",
-          "outfile", "version", "protocol", "duration", "dst_ip", "dst_port", "sensor", "message")
+          "outfile", "version", "hassh", "protocol", "duration", "dst_ip", "dst_port", "sensor", "message")
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 

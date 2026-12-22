@@ -106,6 +106,16 @@
     <mitre><id>T1105</id></mitre>
     <group>cowrie_file,repeat_visitor,</group>
   </rule>
+  <!-- The same visitor sometimes logs in and leaves without sending the files. The SSH fingerprint
+       (HASSH) still matches. It describes software, not a person, so this scores lower than the files. -->
+  <rule id="100223" level="10">
+    <if_sid>100200</if_sid>
+    <field name="eventid">^cowrie.client.kex$</field>
+    <field name="hassh">^d00d43d15d59705b090cf74488cc2218$</field>
+    <description>Honeypot: repeat visitor, known SSH fingerprint from $(srcip)</description>
+    <mitre><id>T1090.003</id></mitre>
+    <group>repeat_visitor,</group>
+  </rule>
 
   <!-- Using the decoy as a proxy -->
   <rule id="100230" level="6">

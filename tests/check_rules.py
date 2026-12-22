@@ -30,6 +30,8 @@ cases = [
     ("unknown file", event("session.file_upload", shasum="0" * 64), "100220"),
     ("known malware", event("session.file_upload", shasum=MINER), "100221"),
     ("repeat visitor", event("session.file_upload", shasum=PAIR), "100222"),
+    ("known SSH fingerprint", event("client.kex", hassh="d00d43d15d59705b090cf74488cc2218"), "100223"),
+    ("other SSH fingerprint", event("client.kex", hassh="0" * 32), "100200"),
     ("proxy attempt", event("direct-tcpip.request", dst_ip="198.51.100.9", dst_port="25"), "100230"),
 ]
 # Ten logins from one address: fast ones hit 100203, a late backlog hits 100204.

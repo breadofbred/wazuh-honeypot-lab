@@ -21,9 +21,11 @@ Nineteen minutes after the first alert, the new rule caught the same address, st
 
 ![Two files dropped and flagged, with their SHA-256 hashes](docs/files-dropped.png)
 
-The same two files have been dropped on three separate visits. Every visit came through Tor, so blocking the IP address would achieve nothing. The files are harmless programs that print "Hello, world!", one 64-bit and one 32-bit, and probably test whether the machine can run what comes next.
+The same two files have been dropped on four separate visits. Every visit came through Tor, so blocking the IP address would achieve nothing. The files are harmless programs that print "Hello, world!", one 64-bit and one 32-bit, and probably test whether the machine can run what comes next.
 
-The address changes but the files don't, so rule 100222 matches their hashes.
+The address changes but the files don't, so rule 100222 matches their hashes. It caught the fourth visit from a brand new address.
+
+Two more visits logged in and left without sending anything. Those only share the SSH client's fingerprint (HASSH), so rule 100223 matches that. A HASSH describes software, not a person, so it scores lower than the files.
 
 ### The restart that doubled every alert
 
@@ -66,11 +68,12 @@ Everything in the feed was typed by an attacker, so the design assumes the honey
 | 100220 | 12 | Any file dropped on the honeypot | T1105 |
 | 100221 | 14 | A file matching malware already identified | T1105 |
 | 100222 | 12 | The repeat visitor's test files | T1105 |
+| 100223 | 10 | The repeat visitor's SSH fingerprint | T1090.003 |
 | 100230 | 6 | Using the honeypot as a proxy | T1090 |
 
 Cowrie accepts almost any password on purpose, so an accepted login is not a breach.
 
-`python tests/check_rules.py` feeds 32 sample events to the running manager and checks that each one hits the right rule.
+`python tests/check_rules.py` feeds 34 sample events to the running manager and checks that each one hits the right rule.
 
 ## Setup
 
