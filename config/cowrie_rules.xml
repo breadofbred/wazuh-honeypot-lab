@@ -1,0 +1,118 @@
+<!-- Detections for the Cowrie honeypot. Levels: 3 = record, 6-7 = notable, 10+ = act on it. -->
+<group name="cowrie,honeypot,">
+
+  <rule id="100200" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^cowrie$</field>
+    <description>Honeypot event</description>
+  </rule>
+
+  <!-- Logins. Cowrie accepts almost any password, so a "success" here is not a breach. -->
+  <rule id="100201" level="3">
+    <if_sid>100200</if_sid>
+    <field name="eventid">^cowrie.login.failed$</field>
+    <description>Honeypot: failed login as $(username)</description>
+    <mitre><id>T1110.001</id></mitre>
+    <group>cowrie_login,authentication_failed,</group>
+  </rule>
+  <rule id="100202" level="3">
+    <if_sid>100200</if_sid>
+    <field name="eventid">^cowrie.login.success$</field>
+    <description>Honeypot: decoy login accepted as $(username)</description>
+    <mitre><id>T1110.001</id></mitre>
+    <group>cowrie_login,</group>
+  </rule>
+  <rule id="100203" level="10" frequency="10" timeframe="120">
+    <if_matched_group>cowrie_login</if_matched_group>
+    <same_source_ip />
+    <!-- "late" events come from a backlog, so their timing here means nothing -->
+    <field name="late">^no$</field>
+    <description>Honeypot: fast password guessing, 10 logins in 2 minutes from $(srcip)</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+  <!-- Bots that wait a minute between tries slip under the rule above -->
+  <rule id="100204" level="9" frequency="10" timeframe="1800">
+    <if_matched_group>cowrie_login</if_matched_group>
+    <same_source_ip />
+    <description>Honeypot: repeated password guessing from $(srcip)</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- Commands -->
+  <rule id="100210" level="6">
+    <if_sid>100200</if_sid>
+    <field name="eventid">^cowrie.command.</field>
+    <description>Honeypot: command run: $(input)</description>
+    <mitre><id>T1059.004</id></mitre>
+    <group>cowrie_command,</group>
+  </rule>
+  <rule id="100211" level="7">
+    <if_sid>100210</if_sid>
+    <field name="input" type="pcre2">(?i)\b(uname|nproc|lscpu|whoami|ifconfig|uptime|free|df)\b|/proc/(cpuinfo|meminfo|version|uptime)|/etc/(issue|os-release|passwd)</field>
+    <description>Honeypot: system discovery: $(input)</description>
+    <mitre><id>T1082</id></mitre>
+    <group>cowrie_command,</group>
+  </rule>
+  <rule id="100212" level="10">
+    <if_sid>100210</if_sid>
+    <field name="input" type="pcre2">(?i)\b(wget|curl|tftp|ftpget|scp|sftp)\b</field>
+    <description>Honeypot: tool download attempt: $(input)</description>
+    <mitre><id>T1105</id></mitre>
+    <group>cowrie_command,</group>
+  </rule>
+  <rule id="100213" level="11">
+    <if_sid>100210</if_sid>
+    <field name="input" type="pcre2">(?i)history\s+-c|HISTFILE|/var/log/(wtmp|btmp|secure|auth|messages|lastlog)|rm\s+-\S*\s+/var/log</field>
+    <description>Honeypot: covering tracks: $(input)</description>
+    <mitre><id>T1070</id></mitre>
+    <group>cowrie_command,</group>
+  </rule>
+  <rule id="100214" level="12">
+    <if_sid>100210</if_sid>
+    <field name="input" type="pcre2">(?i)authorized_keys</field>
+    <description>Honeypot: persistence, SSH key planted</description>
+    <mitre><id>T1098.004</id></mitre>
+    <group>cowrie_command,</group>
+  </rule>
+  <rule id="100215" level="12">
+    <if_sid>100210</if_sid>
+    <field name="input" type="pcre2">(?i)\bcrontab\b|/etc/cron|/etc/rc\.local|systemctl\s+enable|/etc/systemd/system</field>
+    <description>Honeypot: persistence, scheduled job or service: $(input)</description>
+    <mitre><id>T1053.003</id></mitre>
+    <group>cowrie_command,</group>
+  </rule>
+
+  <!-- Files -->
+  <rule id="100220" level="12">
+    <if_sid>100200</if_sid>
+    <field name="eventid">^cowrie.session.file_download$|^cowrie.session.file_upload$</field>
+    <description>Honeypot: file dropped, SHA-256 $(shasum)</description>
+    <mitre><id>T1105</id></mitre>
+    <group>cowrie_file,</group>
+  </rule>
+  <rule id="100221" level="14">
+    <if_sid>100220</if_sid>
+    <field name="shasum" type="pcre2">^(289fd4a7a10aaf8aa313ab80cc170018fc662d0a7d034a3b92b9d3d3945b0736|7a9da7d1)</field>
+    <description>Honeypot: known malware dropped, SHA-256 $(shasum)</description>
+    <mitre><id>T1105</id></mitre>
+    <group>cowrie_file,malware,</group>
+  </rule>
+  <!-- A matching 64-bit and 32-bit "Hello, world!" program. Harmless, but the same visitor
+       keeps sending it through Tor, so the hashes identify them when the IP address can't. -->
+  <rule id="100222" level="12">
+    <if_sid>100220</if_sid>
+    <field name="shasum" type="pcre2">^(e374a7ad447d2cf791ecae122894a51ba723901ea132e7fa16cd47c44e4a1769|f74a8b06db4f8f48f4a19ea5c01bade2a0dfb9290c4ed04a3f1a3eaa298a843d)$</field>
+    <description>Honeypot: repeat visitor, known test file dropped from $(srcip)</description>
+    <mitre><id>T1105</id></mitre>
+    <group>cowrie_file,repeat_visitor,</group>
+  </rule>
+
+  <!-- Using the decoy as a proxy -->
+  <rule id="100230" level="6">
+    <if_sid>100200</if_sid>
+    <field name="eventid">^cowrie.direct-tcpip.request$</field>
+    <description>Honeypot: proxy attempt to $(dst_ip):$(dst_port)</description>
+    <mitre><id>T1090</id></mitre>
+    <group>cowrie_proxy,</group>
+  </rule>
+</group>
